@@ -702,8 +702,11 @@ Always speak in Hindi. Be warm, congratulatory, and helpful. Focus on their spec
             }
             
             async with httpx.AsyncClient() as client:
+                api_base = os.getenv("API_BASE_URL", "http://localhost:8000/api/v1")
+                update_url = f"{api_base}/context/call-context/update"
+                
                 await client.post(
-                    "http://localhost:8000/api/v1/context/call-context/update",
+                    update_url,
                     json=context_data,
                     timeout=5.0
                 )
