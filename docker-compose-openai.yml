@@ -24,8 +24,8 @@ services:
     environment:
       - PORT=6010
       - DEEPGRAM_API_KEY=$DEEPGRAM_API_KEY
-      - SPEECH_RECOGNITION_LANGUAGE=hi-IN
-      - SPEECH_RECOGNITION_MODEL=nova-2-phonecall
+      - SPEECH_RECOGNITION_MODEL=nova-2
+      - SPEECH_RECOGNITION_LANGUAGE=hi
     networks:
       - avr
 
@@ -53,7 +53,7 @@ services:
       - OPENAI_TEMPERATURE=${OPENAI_TEMPERATURE:-0.3}
       - AMI_URL=${AMI_URL:-http://avr-ami:6006}
       - "SYSTEM_PROMPT=You are a helpful assistant from Akash Institute calling to congratulate students on their academic achievements. Always respond in Hindi only. You are professional, warm, and knowledgeable about scholarships and courses. IMPORTANT: At the start of each conversation, try to fetch personalized context for this call by calling the context API with the phone number. Use the personalized context to make the conversation specific to the student's achievements and needs."
-      - CONTEXT_API_URL=http://akash-outreach-api:8000/api/context/call-context
+      - CONTEXT_API_URL=http://172.20.0.1:8000/api/v1/context/call-context
     volumes:
       - ./tools:/usr/src/app/tools
     networks:
