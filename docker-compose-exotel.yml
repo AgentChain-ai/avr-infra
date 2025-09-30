@@ -1,0 +1,96 @@
+services:
+  # Exotel WebSocket Server - Pipeline Mode (ASR + LLM + TTS)
+  avr-exotel-server:
+    build:
+      context: ./exotel
+      dockerfile: Dockerfile
+    container_name: avr-exotel-server
+    restart: always
+    environment:
+      - EXOTEL_HOST=0.0.0.0
+      - EXOTEL_PORT=5000
+      - EXOTEL_MODE=pipeline
+      
+      # Pipeline service URLs
+      - ASR_URL=http://avr-asr-deepgram:6010/speech-to-text-stream
+      - LLM_URL=http://avr-llm-openai:6002/prompt-stream
+      - TTS_URL=http://avr-tts-deepgram:6011/text-to-speech-stream
+      
+      # AI service API keys
+      - DEEPGRAM_API_KEY=$DEEPGRAM_API_KEY
+      - OPENAI_API_KEY=$OPENAI_API_KEY
+      
+      # Akash Institute context API integration
+      - CONTEXT_API_URL=${CONTEXT_API_URL:-http://172.20.0.1:8000/api/v1}
+      
+      # Webhook for call events
+      - WEBHOOK_URL=${WEBHOOK_URL:-http://172.20.0.1:8000/api/webhooks/exotel-events}
+      
+      # Authentication (optional)
+      - EXOTEL_ENABLE_AUTH=${EXOTEL_ENABLE_AUTH:-false}
+      - EXOTEL_API_KEY=$EXOTEL_API_KEY
+      - EXOTEL_API_TOKEN=$EXOTEL_API_TOKEN
+      - EXOTEL_ALLOWED_IPS=$EXOTEL_ALLOWED_IPS
+      
+      # Audio settings
+      - EXOTEL_SAMPLE_RATES=${EXOTEL_SAMPLE_RATES:-8000,16000,24000}
+    ports:
+      - 5000:5000
+    networks:
+      - avr
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - avr-asr-deepgram
+      - avr-llm-openai
+      - avr-tts-deepgram
+
+  # ASR Service (Deepgram)
+  avr-asr-deepgram:
+    image: agentvoiceresponse/avr-asr-deepgram
+    platform: linux/x86_64
+    container_name: avr-asr-deepgram
+    restart: always
+    environment:
+      - PORT=6010
+      - DEEPGRAM_API_KEY=$DEEPGRAM_API_KEY
+      - SPEECH_RECOGNITION_MODEL=nova-2
+      - SPEECH_RECOGNITION_LANGUAGE=hi
+    networks:
+      - avr
+
+  # LLM Service (OpenAI)
+  avr-llm-openai:
+    image: agentvoiceresponse/avr-llm-openai
+    platform: linux/x86_64
+    container_name: avr-llm-openai
+    restart: always
+    environment:
+      - PORT=6002
+      - OPENAI_API_KEY=$OPENAI_API_KEY
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
+      - CONTEXT_API_URL=${CONTEXT_API_URL:-http://172.20.0.1:8000/api/v1/context/openai-system-instructions}
+    networks:
+      - avr
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # TTS Service (Deepgram)
+  avr-tts-deepgram:
+    image: agentvoiceresponse/avr-tts-deepgram
+    platform: linux/x86_64
+    container_name: avr-tts-deepgram
+    restart: always
+    environment:
+      - PORT=6011
+      - DEEPGRAM_API_KEY=$DEEPGRAM_API_KEY
+    networks:
+      - avr
+
+networks:
+  avr:
+    name: avr
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
